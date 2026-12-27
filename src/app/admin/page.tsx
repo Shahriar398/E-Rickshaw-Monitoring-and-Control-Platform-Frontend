@@ -1,18 +1,21 @@
+import Link from "next/link";
 
 export const instant = false;
-export default function Dashboard() {
 
-  
+export default function Dashboard() {
   return (
     <div className="bg-white rounded-xl shadow p-6">
 
       <h1 className="text-2xl font-bold text-emerald-900">
-        Dashboard
+        Admin Dashboard
       </h1>
 
-      <p className="mt-3">
-        You are successfully authenticated.
-      </p>
+      <Link
+        href="/admin/users"
+        className="inline-block mt-5 bg-emerald-800 text-white px-5 py-3 rounded-lg"
+      >
+        Manage Users
+      </Link>
 
     </div>
   );
