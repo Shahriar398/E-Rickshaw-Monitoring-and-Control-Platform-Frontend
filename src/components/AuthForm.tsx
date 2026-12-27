@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -21,8 +21,7 @@ export default function AuthForm({
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+    event: SubmitEvent<HTMLFormElement>,  ) {
     event.preventDefault();
 
     setError("");
