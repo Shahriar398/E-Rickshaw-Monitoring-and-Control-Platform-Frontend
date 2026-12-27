@@ -1,0 +1,75 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
+
+      - name: Check frontend lint
+        run: npm run lint
+
+      - name: Build frontend
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:4000
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_API_URL=http://localhost:4000 \
+            -t pothchola-frontend .
+
+      - name: Start frontend container
+        run: |
+          docker run -d --name frontend-ci \
+            -p 127.0.0.1:3000:3000 \
+            pothchola-frontend
+
+      - name: Test frontend routes
+        run: |
+          curl -fsS --retry 20 \
+            --retry-connrefused \
+            --retry-delay 2 \
+            http://localhost:3000/ > /dev/null
+
+          for route in / /login /register /admin /admin/users /admin/audit-logs /operator /owner /verifier
+          do
+            STATUS=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000$route")
+
+            echo "$route: $STATUS"
+
+            test "$STATUS" = "200"
+          done
+
+      - name: Show logs if failed
+        if: failure()
+        run: docker logs frontend-ci || true
+
+      - name: Clean up container
+        if: always()
+        run: docker rm -f frontend-ci || true
