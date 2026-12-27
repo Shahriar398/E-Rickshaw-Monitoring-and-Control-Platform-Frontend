@@ -362,22 +362,27 @@ async function saveUser(event: SubmitEvent<HTMLFormElement>) {    event.preventD
                     >
                       Edit
                     </button>
-
-                    <button
-                      disabled={
-                        busy ||
-                        !currentUser ||
-                        user.id === currentUser.id
-                      }
-                      onClick={() => setConfirmUser(user)}
-                      className={`px-3 py-2 rounded-lg disabled:opacity-40 ${
-                        user.isActive
-                          ? "bg-red-50 text-red-700"
-                          : "bg-green-50 text-green-700"
-                      }`}
-                    >
-                      {user.isActive ? "Deactivate" : "Activate"}
-                    </button>
+<button
+  disabled={
+    busy ||
+    !currentUser ||
+    user.id === currentUser.id ||
+    (user.role === "ADMIN" && user.isActive)
+  }
+  title={
+    user.role === "ADMIN" && user.isActive
+      ? "Administrator accounts are protected"
+      : undefined
+  }
+  onClick={() => setConfirmUser(user)}
+  className={`px-3 py-2 rounded-lg disabled:opacity-40 ${
+    user.isActive
+      ? "bg-red-50 text-red-700"
+      : "bg-green-50 text-green-700"
+  }`}
+>
+  {user.isActive ? "Deactivate" : "Activate"}
+</button>
 
                   </div>
 
