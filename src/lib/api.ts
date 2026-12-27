@@ -53,6 +53,15 @@ export async function api<T>(
   });
 
   if (!response.ok) {
+    if (
+    response.status === 401 &&
+    typeof window !== "undefined" &&
+    path !== "/auth/login" &&
+    path !== "/auth/register" &&
+    window.location.pathname !== "/login"
+  ) {
+    window.location.replace("/login");
+  }
     const data = await response.json().catch(() => null);
 
     const message = Array.isArray(data?.message)
