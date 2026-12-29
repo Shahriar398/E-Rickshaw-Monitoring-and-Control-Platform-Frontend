@@ -1,27 +1,10 @@
 import Link from "next/link";
-
+import Navbar from "@/components/Navbar";
 export default function Home() {
   return (
     <main className="min-h-screen bg-[#f2f7f4]">
 
-      <header className="bg-emerald-900 text-white px-6 py-5">
-
-        <div className="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-4">
-
-          <h1 className="text-2xl font-bold">
-            পথচলা · Pothchola
-          </h1>
-
-          <Link
-            href="/login"
-            className="bg-white text-emerald-900 px-5 py-2 rounded-lg"
-          >
-            Login / লগইন
-          </Link>
-
-        </div>
-
-      </header>
+    <Navbar />
 
       <section className="max-w-5xl mx-auto px-6 py-20 text-center">
 
