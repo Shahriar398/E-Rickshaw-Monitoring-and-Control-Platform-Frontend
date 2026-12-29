@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 export default function Home() {
   return (
     <main className="min-h-screen bg-[#f2f7f4]">
@@ -40,10 +41,8 @@ export default function Home() {
         </div>
 
       </section>
-
-      <footer className="border-t border-emerald-100 text-center p-6 text-sm text-gray-600">
-        Pothchola — E-Rickshaw Monitoring and Control Platform
-      </footer>
+      
+    <Footer />
 
     </main>
   );
