@@ -2,6 +2,7 @@ import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import Services from "@/components/Services";
 import Footer from "@/components/Footer";
+import HowItWorks from "@/components/HowItWorks";
 
 export default function Home() {
   return (
@@ -12,6 +13,11 @@ export default function Home() {
       <main className="flex-1">
         <Hero />
         <Services />
+        <Navbar />
+      <Hero />
+      <Services />
+      <HowItWorks />
+      <Footer />
       </main>
 
       <Footer />
