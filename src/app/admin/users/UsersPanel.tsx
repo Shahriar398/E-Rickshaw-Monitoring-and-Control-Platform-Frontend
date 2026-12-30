@@ -1,11 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import Input from "@/components/ui/Input";
+import Button from "@/components/ui/Button";
+
+import {
+  createUserSchema,
+  updateUserSchema,
+} from "@/lib/validation/user";
+
+import {
+  getFieldErrors,
+  type FieldErrors,
+} from "@/lib/validation/error";
 
 import Link from "next/link";
 import { api, type User } from "@/lib/api";
 
 export default function UsersPanel() {
+  const [fieldErrors, setFieldErrors] =
+  useState<FieldErrors>({});
   const [users, setUsers] = useState<User[]>([]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [editing, setEditing] = useState<User | null>(null);
@@ -47,59 +61,58 @@ export default function UsersPanel() {
     setUsers(await api<User[]>("/users"));
   }
 
-async function saveUser(event: SubmitEvent<HTMLFormElement>) {    event.preventDefault();
+async function saveUser(
+  event: SubmitEvent<HTMLFormElement>
+) {
+  event.preventDefault();
 
-    const form = event.currentTarget;
-    const data = new FormData(form);
+  if (busy || !currentUser) return;
 
-    setBusy(true);
-    setError("");
-    setSuccess("");
+  const form = event.currentTarget;
+  const values = Object.fromEntries(new FormData(form));
 
-    try {
-      if (editing) {
-        await api(`/users/${editing.id}`, {
-          method: "PATCH",
-          body: JSON.stringify({
-            name: data.get("name"),
-            email: data.get("email"),
-          }),
-        });
+  setError("");
+  setSuccess("");
+  setFieldErrors({});
 
-        setSuccess("User updated successfully.");
-      } else {
-        await api("/users", {
-          method: "POST",
-          body: JSON.stringify(Object.fromEntries(data)),
-        });
+  const schema = editing
+    ? updateUserSchema
+    : createUserSchema;
 
-        setSuccess("Account created successfully.");
-      }
+  const result = schema.safeParse(values);
 
-      form.reset();
-      setEditing(null);
-
-      await refresh();
-
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Request failed"
-      );
-    } finally {
-      setBusy(false);
-    }
+  if (!result.success) {
+    setFieldErrors(getFieldErrors(result.error.issues));
+    return;
   }
 
-  function editUser(user: User) {
-    setEditing(user);
-    setError("");
-    setSuccess("");
+  setBusy(true);
 
-    document.getElementById("user-form")?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
+  try {
+    await api(editing ? `/users/${editing.id}` : "/users", {
+      method: editing ? "PATCH" : "POST",
+      body: JSON.stringify(result.data),
     });
+
+    setSuccess(
+      editing
+        ? "User updated successfully."
+        : "Account created successfully."
+    );
+
+    form.reset();
+    setEditing(null);
+
+    await refresh();
+
+  } catch (err) {
+    setError(
+      err instanceof Error ? err.message : "Request failed"
+    );
+  } finally {
+    setBusy(false);
   }
+}
 
   async function changeStatus(user: User) {
     const action = user.isActive ? "deactivate" : "activate";
@@ -215,99 +228,91 @@ async function saveUser(event: SubmitEvent<HTMLFormElement>) {    event.preventD
 
       <section id="user-form" className="scroll-mt-5">
 
-        <form
-          key={editing?.id ?? "new"}
-          onSubmit={saveUser}
-          className="bg-white p-6 rounded-xl shadow space-y-4"
-        >
-          <h2 className="font-bold text-lg text-emerald-900">
-            {editing ? "Edit User" : "Create Staff Account"}
-          </h2>
+  <form
+    noValidate
+    key={editing?.id ?? "new"}
+    onSubmit={saveUser}
+    className="bg-white p-6 rounded-xl shadow space-y-4"
+  >
+    <h2 className="font-bold text-lg text-emerald-900">
+      {editing ? "Edit User" : "Create Staff Account"}
+    </h2>
 
-          <label className="block">
-            <span className="text-sm font-medium">Full Name</span>
+    <Input
+      label="Full Name"
+      name="name"
+      defaultValue={editing?.name}
+      error={fieldErrors.name}
+      required
+    />
 
-            <input
-              name="name"
-              defaultValue={editing?.name}
-              placeholder="Enter full name"
-              required
-              maxLength={100}
-              className={inputStyle}
-            />
-          </label>
+    <Input
+      label="Email"
+      name="email"
+      type="email"
+      defaultValue={editing?.email}
+      error={fieldErrors.email}
+      required
+    />
 
-          <label className="block">
-            <span className="text-sm font-medium">Email</span>
+    {!editing && (
+      <>
+        <Input
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          error={fieldErrors.password}
+          required
+        />
 
-            <input
-              name="email"
-              type="email"
-              defaultValue={editing?.email}
-              placeholder="Enter email"
-              required
-              maxLength={150}
-              className={inputStyle}
-            />
-          </label>
+        <label className="block">
+          Role
 
-          {!editing && (
-            <>
-              <label className="block">
-                <span className="text-sm font-medium">Password</span>
+          <select name="role" className={inputStyle}>
+            <option value="OPERATOR">Operator</option>
+            <option value="VERIFIER">Verifier</option>
+          </select>
 
-                <input
-                  name="password"
-                  type="password"
-                  placeholder="Minimum 8 characters"
-                  required
-                  minLength={8}
-                  maxLength={72}
-                  autoComplete="new-password"
-                  className={inputStyle}
-                />
-              </label>
-
-              <label className="block">
-                <span className="text-sm font-medium">Role</span>
-
-                <select name="role" className={inputStyle}>
-                  <option value="OPERATOR">Operator</option>
-                  <option value="VERIFIER">Verifier</option>
-                </select>
-              </label>
-            </>
+          {fieldErrors.role && (
+            <p className="text-sm text-red-600">
+              {fieldErrors.role}
+            </p>
           )}
+        </label>
+      </>
+    )}
 
-          <div className="flex gap-3">
+    <div className="flex gap-3">
 
-            <button
-              type="submit"
-              disabled={busy || !currentUser}
-              className={buttonStyle}
-            >
-              {busy
-                ? "Please wait..."
-                : editing
-                  ? "Save Changes"
-                  : "Create Account"}
-            </button>
+      <Button
+        type="submit"
+        disabled={busy || !currentUser}
+      >
+        {busy
+          ? "Please wait..."
+          : editing
+            ? "Save Changes"
+            : "Create Account"}
+      </Button>
 
-            {editing && (
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                className="border border-gray-300 rounded-lg px-4 py-3"
-              >
-                Cancel
-              </button>
-            )}
+      {editing && (
+        <button
+          type="button"
+          onClick={() => {
+            setEditing(null);
+            setFieldErrors({});
+          }}
+          className="border border-gray-300 rounded-lg px-4 py-3"
+        >
+          Cancel
+        </button>
+      )}
 
-          </div>
-        </form>
+    </div>
+  </form>
 
-      </section>
-
+</section>
       {/* Users table */}
 
       <div className="bg-white rounded-xl shadow overflow-x-auto">
@@ -357,7 +362,9 @@ async function saveUser(event: SubmitEvent<HTMLFormElement>) {    event.preventD
                         !currentUser ||
                         user.role === "OWNER"
                       }
-                      onClick={() => editUser(user)}
+                      onClick={() => editUser(setFieldErrors({user}))
+                      
+                      }
                       className="bg-blue-50 text-blue-700 px-3 py-2 rounded-lg disabled:opacity-40"
                     >
                       Edit
