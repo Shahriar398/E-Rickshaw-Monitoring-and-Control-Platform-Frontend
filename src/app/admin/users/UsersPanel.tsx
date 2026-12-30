@@ -9,7 +9,7 @@ import { createUserSchema, updateUserSchema } from "@/lib/validation/user";
 import { getFieldErrors, type FieldErrors } from "@/lib/validation/error";
 
 import Link from "next/link";
-import { api, type User } from "@/lib/api";
+import { api, type User } from "@/li/api";
 
 export default function UsersPanel() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
