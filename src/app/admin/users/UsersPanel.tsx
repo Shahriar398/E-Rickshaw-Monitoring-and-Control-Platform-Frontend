@@ -362,8 +362,10 @@ export default function UsersPanel() {
           </tbody>
         </table>
 
-        {users.length === 0 && !error && (
-          <p className="p-5 text-gray-500">No users found.</p>
+        {filteredUsers.length === 0 && !error && (
+          <p className="p-8 text-center text-gray-500">
+            {search.trim() ? "No matching users found." : "No users found."}
+          </p>
         )}
       </div>
 
