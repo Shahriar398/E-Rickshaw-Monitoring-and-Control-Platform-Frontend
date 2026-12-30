@@ -7,7 +7,10 @@ import { api } from "@/lib/api";
 
 const driverSchema = z.object({
   name: z.string().trim().min(1, "Enter a name.").max(50, "Use up to 50 characters."),
-  phone: z.string().trim().min(1, "Enter a phone number.").max(14, "Use up to 14 characters."),
+ phone: z.string().trim().regex(
+  /^[0-9]{11}$/,
+  "Enter an 11-digit mobile number. / ১১ সংখ্যার মোবাইল নম্বর দিন।",
+),
   dateOfBirth: z.iso.date().refine(
     (date) => date <= new Date().toISOString().slice(0, 10),
     "Date of birth cannot be in the future.",
@@ -20,7 +23,7 @@ type FieldErrors = Partial<Record<keyof DriverForm, string[]>>;
 
 const fields = [
   { name: "name", label: "Name", bn: "নাম", type: "text", maxLength: 50 },
-  { name: "phone", label: "Phone", bn: "ফোন", type: "tel", maxLength: 14 },
+  { name: "phone", label: "Phone", bn: "ফোন", type: "tel", maxLength: 11 },
   { name: "dateOfBirth", label: "Date of birth", bn: "জন্মতারিখ", type: "date" },
   { name: "address", label: "Address", bn: "ঠিকানা", type: "text", maxLength: 105 },
 ] as const;
