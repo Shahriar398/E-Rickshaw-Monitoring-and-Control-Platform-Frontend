@@ -480,6 +480,100 @@ export default function UsersPanel() {
           </>
         )}
       </dialog>
+      {/* Edit user dialog */}
+
+      <dialog
+        ref={editDialogRef}
+        aria-labelledby="edit-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          closeEdit();
+        }}
+        className="fixed inset-0 m-auto w-[92%] max-w-lg
+    rounded-2xl bg-white p-0 shadow-xl
+    backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+      >
+        {editing && (
+          <form key={editing.id} noValidate onSubmit={saveUser}>
+            <div className="flex items-center gap-4 border-b p-6">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-xl font-bold text-emerald-800">
+                {editing.name.charAt(0).toUpperCase()}
+              </div>
+
+              <div className="flex-1">
+                <h2 id="edit-title" className="text-xl font-bold text-gray-900">
+                  Edit User
+                </h2>
+
+                <p className="text-sm text-gray-500">
+                  Update account information
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeEdit}
+                disabled={busy}
+                aria-label="Close edit dialog"
+                className="rounded-lg px-3 py-2 hover:bg-gray-100"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-5 p-6">
+              <Input
+                label="Full Name"
+                name="name"
+                defaultValue={editing.name}
+                error={fieldErrors.name}
+                required
+              />
+
+              <Input
+                label="Email Address"
+                name="email"
+                type="email"
+                defaultValue={editing.email}
+                error={fieldErrors.email}
+                required
+              />
+
+              <div className="flex justify-between rounded-xl bg-gray-50 p-4">
+                <span>Account Role</span>
+
+                <span className="rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-700">
+                  {editing.role}
+                </span>
+              </div>
+
+              {error && (
+                <p
+                  role="alert"
+                  className="rounded-lg bg-red-50 p-3 text-red-700"
+                >
+                  {error}
+                </p>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-3 border-t p-5">
+              <button
+                type="button"
+                onClick={closeEdit}
+                disabled={busy}
+                className="rounded-lg border px-5 py-3 hover:bg-gray-100"
+              >
+                Cancel
+              </button>
+
+              <Button type="submit" disabled={busy || !currentUser}>
+                {busy ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </form>
+        )}
+      </dialog>
     </div>
   );
 }
