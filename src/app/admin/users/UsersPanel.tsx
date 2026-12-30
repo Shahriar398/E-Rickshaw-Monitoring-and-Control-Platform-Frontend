@@ -18,6 +18,9 @@ export default function UsersPanel() {
   const [editing, setEditing] = useState<User | null>(null);
   const [confirmUser, setConfirmUser] = useState<User | null>(null);
   const [search, setSearch] = useState("");
+  const [confirmAction, setConfirmAction] = useState<"status" | "delete">(
+    "status",
+  );
 
   const debouncedSearch = useDebounce(search);
 
@@ -72,7 +75,30 @@ export default function UsersPanel() {
     try {
       setUsers(await api<User[]>("/users"));
     } catch {
-      setError("Changes saved, but the user list could not refresh. Reload the page.");
+      setError(
+        "Changes saved, but the user list could not refresh. Reload the page.",
+      );
+    }
+  }
+  async function deleteUser(user: User) {
+    if (busy || !currentUser) return;
+
+    setConfirmUser(null);
+    setBusy(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      await api(`/users/${user.id}`, {
+        method: "DELETE",
+      });
+
+      setSuccess("Account deleted successfully");
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Delete failed");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -330,6 +356,7 @@ export default function UsersPanel() {
                     >
                       Edit
                     </button>
+
                     <button
                       disabled={
                         busy ||
@@ -342,7 +369,10 @@ export default function UsersPanel() {
                           ? "Administrator accounts are protected"
                           : undefined
                       }
-                      onClick={() => setConfirmUser(user)}
+                      onClick={() => {
+                        setConfirmAction("status");
+                        setConfirmUser(user);
+                      }}
                       className={`px-3 py-2 rounded-lg disabled:opacity-40 ${
                         user.isActive
                           ? "bg-red-50 text-red-700"
@@ -351,6 +381,20 @@ export default function UsersPanel() {
                     >
                       {user.isActive ? "Deactivate" : "Activate"}
                     </button>
+                    {(user.role === "OPERATOR" || user.role === "VERIFIER") &&
+                      !user.isActive && (
+                        <button
+                          disabled={busy || !currentUser}
+                          onClick={() => {
+                            setConfirmAction("delete");
+                            setConfirmUser(user);
+                          }}
+                          className="rounded-lg bg-red-600 px-3 py-2
+        text-white hover:bg-red-700 disabled:opacity-40"
+                        >
+                          Delete
+                        </button>
+                      )}
                   </div>
                 </td>
               </tr>
@@ -360,10 +404,14 @@ export default function UsersPanel() {
 
         {filteredUsers.length === 0 && !error && (
           <p className="p-8 text-center text-gray-500">
-            {debouncedSearch.trim() ? "No matching users found." : "No users found."}
+            {debouncedSearch.trim()
+              ? "No matching users found."
+              : "No users found."}
           </p>
         )}
       </div>
+
+      {/* Custom confirmation dialog */}
 
       {/* Custom confirmation dialog */}
 
@@ -374,22 +422,36 @@ export default function UsersPanel() {
           event.preventDefault();
           setConfirmUser(null);
         }}
-        className="fixed inset-0 m-auto w-[90%] max-w-md rounded-2xl bg-white p-6 shadow-xl backdrop:bg-black/40"
+        className="fixed inset-0 m-auto w-[90%] max-w-md
+    rounded-2xl bg-white p-6 shadow-xl
+    backdrop:bg-black/40 backdrop:backdrop-blur-sm"
       >
         {confirmUser && (
           <>
-            <h2
-              id="confirm-title"
-              className="text-xl font-bold text-emerald-900"
-            >
-              {confirmUser.isActive ? "Deactivate Account" : "Activate Account"}
+            <h2 id="confirm-title" className="text-xl font-bold text-gray-900">
+              {confirmAction === "delete"
+                ? "Delete Account"
+                : confirmUser.isActive
+                  ? "Deactivate Account"
+                  : "Activate Account"}
             </h2>
 
             <p className="mt-3 text-gray-600">
-              Are you sure you want to
-              {confirmUser.isActive ? " deactivate " : " activate "}
+              Are you sure you want to{" "}
+              {confirmAction === "delete"
+                ? "delete"
+                : confirmUser.isActive
+                  ? "deactivate"
+                  : "activate"}{" "}
               <strong>{confirmUser.name}</strong>?
             </p>
+
+            {confirmAction === "delete" && (
+              <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                This account will be removed from the user list. Its audit
+                history will be preserved.
+              </div>
+            )}
 
             <div className="flex justify-end gap-3 mt-6">
               <button
@@ -400,137 +462,22 @@ export default function UsersPanel() {
               </button>
 
               <button
-                onClick={() => changeStatus(confirmUser)}
+                onClick={() =>
+                  confirmAction === "delete"
+                    ? deleteUser(confirmUser)
+                    : changeStatus(confirmUser)
+                }
                 disabled={busy}
                 className={`text-white rounded-lg px-4 py-2 ${
-                  confirmUser.isActive
+                  confirmAction === "delete" || confirmUser.isActive
                     ? "bg-red-600 hover:bg-red-700"
                     : "bg-emerald-800 hover:bg-emerald-900"
                 }`}
               >
-                Confirm
+                {confirmAction === "delete" ? "Delete Account" : "Confirm"}
               </button>
             </div>
           </>
-        )}
-      </dialog>
-
-      {/* Edit staff account */}
-      <dialog
-        ref={editDialogRef}
-        aria-labelledby="edit-title"
-        onCancel={(event) => {
-          event.preventDefault();
-          closeEdit();
-        }}
-        className="fixed inset-0 m-auto w-[92%] max-w-lg
-          rounded-2xl bg-white p-0 shadow-2xl
-          backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm"
-      >
-        {editing && (
-          <form
-            key={editing.id}
-            noValidate
-            onSubmit={saveUser}
-          >
-            <div className="flex items-center gap-4 border-b p-6">
-              <div
-                className="flex h-12 w-12 shrink-0
-                  items-center justify-center rounded-full
-                  bg-emerald-100 text-xl font-bold text-emerald-800"
-              >
-                {editing.name.charAt(0).toUpperCase()}
-              </div>
-
-              <div className="flex-1">
-                <h2
-                  id="edit-title"
-                  className="text-xl font-bold text-gray-900"
-                >
-                  Edit User
-                </h2>
-
-                <p className="text-sm text-gray-500">
-                  Update account information
-                </p>
-              </div>
-
-              <button
-                type="button"
-                disabled={busy}
-                aria-label="Close edit dialog"
-                onClick={closeEdit}
-                className="rounded-lg px-3 py-2
-                  text-gray-500 hover:bg-gray-100"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-5 p-6">
-              <Input
-                label="Full Name"
-                name="name"
-                defaultValue={editing.name}
-                error={fieldErrors.name}
-                required
-              />
-
-              <Input
-                label="Email Address"
-                name="email"
-                type="email"
-                defaultValue={editing.email}
-                error={fieldErrors.email}
-                required
-              />
-
-              <div
-                className="flex items-center justify-between
-                  rounded-xl bg-gray-50 p-4"
-              >
-                <span className="text-sm text-gray-600">
-                  Account Role
-                </span>
-
-                <span
-                  className="rounded-full bg-blue-100
-                    px-3 py-1 text-xs font-semibold text-blue-700"
-                >
-                  {editing.role}
-                </span>
-              </div>
-
-              {error && (
-                <p
-                  role="alert"
-                  className="rounded-lg bg-red-50 p-3
-                    text-sm text-red-700"
-                >
-                  {error}
-                </p>
-              )}
-            </div>
-
-            <div
-              className="flex justify-end gap-3
-                border-t bg-gray-50 p-5"
-            >
-              <button
-                type="button"
-                disabled={busy}
-                onClick={closeEdit}
-                className="rounded-lg border bg-white px-5
-                  py-3 hover:bg-gray-100"
-              >
-                Cancel
-              </button>
-
-              <Button type="submit" disabled={busy || !currentUser}>
-                {busy ? "Saving..." : "Save Changes"}
-              </Button>
-            </div>
-          </form>
         )}
       </dialog>
     </div>
