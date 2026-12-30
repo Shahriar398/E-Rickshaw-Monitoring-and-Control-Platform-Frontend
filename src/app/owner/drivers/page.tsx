@@ -14,6 +14,14 @@ export default function OwnerDriversPage() {
       <h1 className="mt-3 text-2xl font-bold text-emerald-900">
         My Drivers <span lang="bn">/ আমার চালকরা</span>
       </h1>
+<Link
+  href="/owner/drivers/new"
+  className="mt-4 inline-block rounded-lg bg-emerald-900 px-4 py-2 font-medium text-white hover:bg-emerald-800"
+>
+  Add Driver <span lang="bn">/ চালক যোগ করুন</span>
+</Link>
+
+
       <DriversPanel />
     </section>
   );
