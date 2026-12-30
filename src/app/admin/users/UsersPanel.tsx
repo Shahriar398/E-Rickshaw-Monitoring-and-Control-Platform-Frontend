@@ -17,7 +17,15 @@ export default function UsersPanel() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [editing, setEditing] = useState<User | null>(null);
   const [confirmUser, setConfirmUser] = useState<User | null>(null);
+  const [search, setSearch] = useState("");
 
+  const debouncedSearch = useDebounce(search);
+
+  const filteredUsers = users.filter((user) =>
+    [user.name, user.email, user.role].some((value) =>
+      value.toLowerCase().includes(debouncedSearch.trim().toLowerCase()),
+    ),
+  );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -275,6 +283,13 @@ export default function UsersPanel() {
           </div>
         </form>
       </section>
+
+      <Input
+        label="Search users"
+        placeholder="Search by name, email or role"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
       {/* Users table */}
 
       <div className="bg-white rounded-xl shadow overflow-x-auto">
@@ -290,7 +305,7 @@ export default function UsersPanel() {
           </thead>
 
           <tbody>
-            {users.map((user) => (
+            {filteredUsers.map((user) => (
               <tr key={user.id} className="border-b hover:bg-gray-50">
                 <td className="p-4">{user.name}</td>
 
