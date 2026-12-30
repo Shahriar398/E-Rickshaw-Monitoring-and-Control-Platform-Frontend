@@ -4,11 +4,23 @@ import { useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
+import { api, roleHome, type User } from "@/lib/api";
+
 import {
-  api,
-  roleHome,
-  type User,
-} from "@/lib/api";
+  loginSchema,
+  registerSchema,
+  type LoginValues,
+  type RegisterValues,
+} from "@/lib/validation/auth";
+
+import {
+  getFieldErrors,
+  type FieldErrors,
+} from "@/lib/validation/error";
+
+import Input from "@/components/ui/Input";
+import Button from "@/components/ui/Button";
+import FormMessage from "@/components/ui/FormMessage";
 
 export default function AuthForm({
   register = false,
@@ -19,29 +31,50 @@ export default function AuthForm({
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] =
+    useState<FieldErrors>({});
 
   async function handleSubmit(
-    event: SubmitEvent<HTMLFormElement>,  ) {
+    event: SubmitEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
 
-    setError("");
-    setLoading(true);
+    if (loading) return;
 
-    const formData = new FormData(event.currentTarget);
-    const values = Object.fromEntries(formData);
+    setError("");
+    setFieldErrors({});
+
+    const values = Object.fromEntries(
+      new FormData(event.currentTarget)
+    );
+
+    const schema = register
+      ? registerSchema
+      : loginSchema;
+
+    const result = schema.safeParse(values);
+
+    if (!result.success) {
+      setFieldErrors(getFieldErrors(result.error.issues));
+      return;
+    }
+
+    const payload: LoginValues | RegisterValues = result.data;
+
+    setLoading(true);
 
     try {
       if (register) {
         await api("/auth/register", {
           method: "POST",
-          body: JSON.stringify(values),
+          body: JSON.stringify(payload),
         });
 
         router.replace("/login");
       } else {
         await api("/auth/login", {
           method: "POST",
-          body: JSON.stringify(values),
+          body: JSON.stringify(payload),
         });
 
         const user = await api<User>("/auth/me");
@@ -52,20 +85,19 @@ export default function AuthForm({
       setError(
         err instanceof Error
           ? err.message
-          : "Something went wrong",
+          : "Something went wrong"
       );
     } finally {
       setLoading(false);
     }
   }
 
-  const inputStyle =
-    "w-full border border-gray-300 rounded-lg p-3 mt-1 text-gray-900";
-
   return (
-    <main className="min-h-screen bg-[#f2f7f4] flex items-center justify-center p-5">
+    <main className="min-h-screen bg-[#f2f7f4]
+      flex items-center justify-center p-4">
 
-      <div className="w-full max-w-lg bg-white rounded-2xl shadow p-8">
+      <div className="w-full max-w-lg bg-white
+        rounded-2xl shadow p-6 sm:p-8">
 
         <h1 className="text-2xl font-bold text-emerald-800">
           পথচলা · Pothchola
@@ -76,131 +108,91 @@ export default function AuthForm({
         </h2>
 
         <form
+          noValidate
           onSubmit={handleSubmit}
-          className="space-y-4 mt-6 text-gray-800"
+          className="space-y-4 mt-6"
         >
-
           {register && (
             <>
-              <label className="block">
-                Full Name / পূর্ণ নাম
+              <Input
+                label="Full Name / পূর্ণ নাম"
+                name="name"
+                error={fieldErrors.name}
+                required
+              />
 
-                <input
-                  name="name"
-                  className={inputStyle}
-                  maxLength={100}
-                  required
-                />
-              </label>
+              <Input
+                label="Phone / মোবাইল নম্বর"
+                name="phone"
+                type="tel"
+                error={fieldErrors.phone}
+                required
+              />
 
-              <label className="block">
-                Phone / মোবাইল নম্বর
+              <Input
+                label="Address / ঠিকানা"
+                name="address"
+                error={fieldErrors.address}
+                required
+              />
 
-                <input
-                  name="phone"
-                  type="tel"
-                  pattern="01[3-9][0-9]{8}"
-                  className={inputStyle}
-                  required
-                />
-              </label>
-
-              <label className="block">
-                Address / ঠিকানা
-
-                <input
-                  name="address"
-                  className={inputStyle}
-                  maxLength={250}
-                  required
-                />
-              </label>
-
-              <label className="block">
-                Identity Document Reference
-
-                <input
-                  name="identityDocumentReference"
-                  className={inputStyle}
-                  maxLength={100}
-                  required
-                />
-              </label>
+              <Input
+                label="Identity Document Reference"
+                name="identityDocumentReference"
+                error={fieldErrors.identityDocumentReference}
+                required
+              />
             </>
           )}
 
-          <label className="block">
-            Email / ইমেইল
+          <Input
+            label="Email / ইমেইল"
+            name="email"
+            type="email"
+            autoComplete="email"
+            error={fieldErrors.email}
+            required
+          />
 
-            <input
-              type="email"
-              name="email"
-              className={inputStyle}
-              maxLength={150}
-              autoComplete="email"
-              required
-            />
-          </label>
+          <Input
+            label="Password / পাসওয়ার্ড"
+            name="password"
+            type="password"
+            autoComplete={
+              register ? "new-password" : "current-password"
+            }
+            error={fieldErrors.password}
+            required
+          />
 
-          <label className="block">
-            Password / পাসওয়ার্ড
+          <FormMessage message={error} />
 
-            <input
-              type="password"
-              name="password"
-              minLength={8}
-              maxLength={72}
-              autoComplete={
-                register
-                  ? "new-password"
-                  : "current-password"
-              }
-              className={inputStyle}
-              required
-            />
-          </label>
-
-          {error && (
-            <p role="alert" className="text-red-600">
-              {error}
-            </p>
-          )}
-
-          <button
+          <Button
             type="submit"
+            className="w-full"
             disabled={loading}
-            className="w-full bg-emerald-800 text-white rounded-lg p-3 disabled:opacity-50"
           >
             {loading
               ? "Please wait..."
               : register
                 ? "Register / নিবন্ধন"
                 : "Login / লগইন"}
-          </button>
-
+          </Button>
         </form>
 
-        <div className="mt-5 text-center text-gray-700">
-
+        <div className="mt-5 text-center text-emerald-800">
           {register ? (
-            <Link
-              href="/login"
-              className="text-emerald-800"
-            >
+            <Link href="/login">
               Already registered? Login
             </Link>
           ) : (
-            <Link
-              href="/register"
-              className="text-emerald-800"
-            >
+            <Link href="/register">
               New owner? Register
             </Link>
           )}
-
         </div>
-      </div>
 
+      </div>
     </main>
   );
 }
