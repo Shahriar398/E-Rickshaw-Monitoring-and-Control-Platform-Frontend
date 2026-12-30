@@ -1,8 +1,7 @@
 "use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api } from "@/lib/api";
+import { useState } from "react";
+import { useApiQuery } from "@/hooks/useApiQuery";
 
 type AuditLog = {
   id: string;
@@ -29,6 +28,17 @@ export default function AuditLogsPanel() {
     useState<AuditResponse | null>(null);
 
   const [page, setPage] = useState(1);
+  const {
+  data: result,
+  loading,
+  error,
+  refresh,
+} = useApiQuery<AuditResponse>(
+  `/audit-logs?page=${page}&limit=10`
+);
+function changePage(nextPage: number) {
+  setPage(nextPage);
+}
   const [refreshKey, setRefreshKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
