@@ -75,6 +75,21 @@ export default function NewDriverPage() {
           <p role="status" className="text-emerald-800">
             Driver added successfully. <span lang="bn">চালক যোগ করা হয়েছে।</span>
           </p>
+
+
+          <button
+  type="button"
+  onClick={() => {
+    setErrors({});
+    setMessage("");
+    setCreated(false);
+  }}
+  className="block rounded-lg bg-emerald-900 px-4 py-2 font-medium text-white hover:bg-emerald-800"
+>
+  Add Another Driver <span lang="bn">/ আরও একজন চালক যোগ করুন</span>
+</button>
+
+
           <Link href="/owner/drivers" className="font-semibold text-emerald-800 underline">
             View My Drivers <span lang="bn">/ চালকের তালিকা দেখুন</span>
           </Link>
