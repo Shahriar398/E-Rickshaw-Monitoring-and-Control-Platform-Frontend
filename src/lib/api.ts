@@ -1,4 +1,4 @@
-export type Role =
+﻿export type Role =
   | "ADMIN"
   | "OPERATOR"
   | "VERIFIER"
@@ -35,6 +35,7 @@ const API_URL =
 export async function api<T>(
   path: string,
   options: RequestInit = {},
+  responseType: "json" | "text" = "json",
 ): Promise<T> {
   const headers = new Headers(options.headers);
 
@@ -75,5 +76,5 @@ export async function api<T>(
     return undefined as T;
   }
 
-  return response.json();
+  return responseType === "text" ? ((await response.text()) as T) : response.json();
 }

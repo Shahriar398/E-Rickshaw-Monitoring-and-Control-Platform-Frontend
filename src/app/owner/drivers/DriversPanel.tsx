@@ -1,10 +1,10 @@
 ﻿"use client";
-
+import DriverActions, { type Driver } from "./DriverActions";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
 type DriverPage = {
-  data: { id: number; name: string; phone: string }[];
+  data: Driver[];
   meta: { page: number; total: number; totalPages: number };
 };
 
@@ -14,6 +14,7 @@ type DriverResult =
 
 export default function DriversPanel() {
   const [input, setInput] = useState("");
+  const [notice, setNotice] = useState("");
   const [query, setQuery] = useState({ search: "", page: 1, attempt: 0 });
   const [result, setResult] = useState<DriverResult>();
 
@@ -65,6 +66,12 @@ export default function DriversPanel() {
         className="mt-2 w-full max-w-md rounded-lg border border-gray-400 px-3 py-2 focus-visible:outline-2 focus-visible:outline-emerald-800"
       />
 
+      {notice && (
+        <p role="status" className="mt-3 text-sm font-medium text-emerald-800">
+          {notice}
+        </p>
+      )}
+
       <div className="mt-4" aria-busy={searching || !current}>
         {searching || !current ? (
           <p role="status">Loading drivers… <span lang="bn">/ চালকের তালিকা লোড হচ্ছে…</span></p>
@@ -84,9 +91,27 @@ export default function DriversPanel() {
         ) : page?.data.length ? (
           <ul aria-label="My drivers" className="divide-y divide-gray-200 rounded-lg border border-gray-200">
             {page.data.map((driver) => (
-              <li key={driver.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3">
-                <span className="min-w-0 break-all font-semibold text-emerald-950">{driver.name}</span>
-                <span className="text-sm text-gray-700">{driver.phone}</span>
+              <li key={driver.id} className="px-4 py-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <span className="min-w-0 wrap-break-word font-semibold text-emerald-950">
+                    {driver.name}
+                  </span>
+                  <span className="text-sm text-gray-700">{driver.phone}</span>
+                </div>
+                <DriverActions
+                  driver={driver}
+                  onChanged={(action) => {
+                    setNotice(action === "deleted" ? "Driver deleted." : "Driver updated.");
+                    setQuery((previous) => ({
+                      ...previous,
+                      page:
+                        action === "deleted" && page.data.length === 1
+                          ? Math.max(1, previous.page - 1)
+                          : previous.page,
+                      attempt: previous.attempt + 1,
+                    }));
+                  }}
+                />
               </li>
             ))}
           </ul>
