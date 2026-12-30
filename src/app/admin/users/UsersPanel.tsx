@@ -1,6 +1,6 @@
 "use client";
 import { useDebounce } from "@/hooks/useDebounce";
-import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type FormEventHandler } from "react";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 
@@ -32,6 +32,19 @@ export default function UsersPanel() {
   const [success, setSuccess] = useState("");
 
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const editDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = editDialogRef.current;
+
+    if (!dialog) return;
+
+    if (editing && !dialog.open) {
+      dialog.showModal();
+    } else if (!editing && dialog.open) {
+      dialog.close();
+    }
+  }, [editing]);
 
   useEffect(() => {
     Promise.all([api<User[]>("/users"), api<User>("/auth/me")])
@@ -56,10 +69,14 @@ export default function UsersPanel() {
   }, [confirmUser]);
 
   async function refresh() {
-    setUsers(await api<User[]>("/users"));
+    try {
+      setUsers(await api<User[]>("/users"));
+    } catch {
+      setError("Changes saved, but the user list could not refresh. Reload the page.");
+    }
   }
 
-  async function saveUser(event: SubmitEvent<HTMLFormElement>) {
+  const saveUser: FormEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault();
 
     if (busy || !currentUser) return;
@@ -103,17 +120,22 @@ export default function UsersPanel() {
     } finally {
       setBusy(false);
     }
-  }
+  };
+
   function editUser(user: User) {
     setEditing(user);
     setFieldErrors({});
     setError("");
     setSuccess("");
-
-    document.getElementById("user-form")?.scrollIntoView({
-      behavior: "smooth",
-    });
   }
+
+  function closeEdit() {
+    if (busy) return;
+    setEditing(null);
+    setFieldErrors({});
+    setError("");
+  }
+
   async function changeStatus(user: User) {
     const action = user.isActive ? "deactivate" : "activate";
 
@@ -196,7 +218,7 @@ export default function UsersPanel() {
         </div>
       )}
 
-      {error && (
+      {error && !editing && (
         <div
           role="alert"
           className="bg-red-50 border border-red-300 text-red-700 p-4 rounded-xl"
@@ -205,23 +227,20 @@ export default function UsersPanel() {
         </div>
       )}
 
-      {/* Create and Edit form */}
-
-      <section id="user-form" className="scroll-mt-5">
+      {/* Create staff account */}
+      <section id="user-form" className="scroll-mt-5" hidden={!!editing}>
         <form
           noValidate
-          key={editing?.id ?? "new"}
           onSubmit={saveUser}
           className="bg-white p-6 rounded-xl shadow space-y-4"
         >
           <h2 className="font-bold text-lg text-emerald-900">
-            {editing ? "Edit User" : "Create Staff Account"}
+            Create Staff Account
           </h2>
 
           <Input
             label="Full Name"
             name="name"
-            defaultValue={editing?.name}
             error={fieldErrors.name}
             required
           />
@@ -230,57 +249,33 @@ export default function UsersPanel() {
             label="Email"
             name="email"
             type="email"
-            defaultValue={editing?.email}
             error={fieldErrors.email}
             required
           />
 
-          {!editing && (
-            <>
-              <Input
-                label="Password"
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                error={fieldErrors.password}
-                required
-              />
+          <Input
+            label="Password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            error={fieldErrors.password}
+            required
+          />
 
-              <label className="block">
-                Role
-                <select name="role" className={inputStyle}>
-                  <option value="OPERATOR">Operator</option>
-                  <option value="VERIFIER">Verifier</option>
-                </select>
-                {fieldErrors.role && (
-                  <p className="text-sm text-red-600">{fieldErrors.role}</p>
-                )}
-              </label>
-            </>
-          )}
-
-          <div className="flex gap-3">
-            <Button type="submit" disabled={busy || !currentUser}>
-              {busy
-                ? "Please wait..."
-                : editing
-                  ? "Save Changes"
-                  : "Create Account"}
-            </Button>
-
-            {editing && (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditing(null);
-                  setFieldErrors({});
-                }}
-                className="border border-gray-300 rounded-lg px-4 py-3"
-              >
-                Cancel
-              </button>
+          <label className="block">
+            Role
+            <select name="role" className={inputStyle}>
+              <option value="OPERATOR">Operator</option>
+              <option value="VERIFIER">Verifier</option>
+            </select>
+            {fieldErrors.role && (
+              <p className="text-sm text-red-600">{fieldErrors.role}</p>
             )}
-          </div>
+          </label>
+
+          <Button type="submit" disabled={busy || !currentUser}>
+            {busy ? "Please wait..." : "Create Account"}
+          </Button>
         </form>
       </section>
 
@@ -290,6 +285,7 @@ export default function UsersPanel() {
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
+
       {/* Users table */}
 
       <div className="bg-white rounded-xl shadow overflow-x-auto">
@@ -364,7 +360,7 @@ export default function UsersPanel() {
 
         {filteredUsers.length === 0 && !error && (
           <p className="p-8 text-center text-gray-500">
-            {search.trim() ? "No matching users found." : "No users found."}
+            {debouncedSearch.trim() ? "No matching users found." : "No users found."}
           </p>
         )}
       </div>
@@ -416,6 +412,125 @@ export default function UsersPanel() {
               </button>
             </div>
           </>
+        )}
+      </dialog>
+
+      {/* Edit staff account */}
+      <dialog
+        ref={editDialogRef}
+        aria-labelledby="edit-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          closeEdit();
+        }}
+        className="fixed inset-0 m-auto w-[92%] max-w-lg
+          rounded-2xl bg-white p-0 shadow-2xl
+          backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm"
+      >
+        {editing && (
+          <form
+            key={editing.id}
+            noValidate
+            onSubmit={saveUser}
+          >
+            <div className="flex items-center gap-4 border-b p-6">
+              <div
+                className="flex h-12 w-12 shrink-0
+                  items-center justify-center rounded-full
+                  bg-emerald-100 text-xl font-bold text-emerald-800"
+              >
+                {editing.name.charAt(0).toUpperCase()}
+              </div>
+
+              <div className="flex-1">
+                <h2
+                  id="edit-title"
+                  className="text-xl font-bold text-gray-900"
+                >
+                  Edit User
+                </h2>
+
+                <p className="text-sm text-gray-500">
+                  Update account information
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={busy}
+                aria-label="Close edit dialog"
+                onClick={closeEdit}
+                className="rounded-lg px-3 py-2
+                  text-gray-500 hover:bg-gray-100"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-5 p-6">
+              <Input
+                label="Full Name"
+                name="name"
+                defaultValue={editing.name}
+                error={fieldErrors.name}
+                required
+              />
+
+              <Input
+                label="Email Address"
+                name="email"
+                type="email"
+                defaultValue={editing.email}
+                error={fieldErrors.email}
+                required
+              />
+
+              <div
+                className="flex items-center justify-between
+                  rounded-xl bg-gray-50 p-4"
+              >
+                <span className="text-sm text-gray-600">
+                  Account Role
+                </span>
+
+                <span
+                  className="rounded-full bg-blue-100
+                    px-3 py-1 text-xs font-semibold text-blue-700"
+                >
+                  {editing.role}
+                </span>
+              </div>
+
+              {error && (
+                <p
+                  role="alert"
+                  className="rounded-lg bg-red-50 p-3
+                    text-sm text-red-700"
+                >
+                  {error}
+                </p>
+              )}
+            </div>
+
+            <div
+              className="flex justify-end gap-3
+                border-t bg-gray-50 p-5"
+            >
+              <button
+                type="button"
+                disabled={busy}
+                onClick={closeEdit}
+                className="rounded-lg border bg-white px-5
+                  py-3 hover:bg-gray-100"
+              >
+                Cancel
+              </button>
+
+              <Button type="submit" disabled={busy || !currentUser}>
+                {busy ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </form>
         )}
       </dialog>
     </div>
