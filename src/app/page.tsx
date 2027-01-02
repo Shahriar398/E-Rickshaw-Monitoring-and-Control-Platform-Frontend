@@ -9,23 +9,17 @@ import CallToAction from "@/components/CallToAction";
 export default function Home() {
   return (
     <div className="min-h-screen flex flex-col">
-
       <Navbar />
 
       <main className="flex-1">
         <Hero />
         <Services />
-        <Navbar />
-      <Hero />
-      <Services />
-      <HowItWorks />
-      <FAQ />
-      <CallToAction />
-      <Footer />
+        <HowItWorks />
+        <FAQ />
+        <CallToAction />
       </main>
 
       <Footer />
-
     </div>
   );
 }
