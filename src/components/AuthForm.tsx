@@ -21,6 +21,7 @@ import {
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import FormMessage from "@/components/ui/FormMessage";
+import PasswordRequirements from "@/components/PasswordRequirements";
 
 export default function AuthForm({
   register = false,
@@ -31,6 +32,9 @@ export default function AuthForm({
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+
   const [fieldErrors, setFieldErrors] =
     useState<FieldErrors>({});
 
@@ -93,12 +97,14 @@ export default function AuthForm({
   }
 
   return (
-    <main className="min-h-screen bg-[#f2f7f4]
-      flex items-center justify-center p-4">
-
-      <div className="w-full max-w-lg bg-white
-        rounded-2xl shadow p-6 sm:p-8">
-
+    <main
+      className="min-h-screen bg-[#f2f7f4]
+      flex items-center justify-center p-4"
+    >
+      <div
+        className="w-full max-w-lg bg-white
+        rounded-2xl shadow p-6 sm:p-8"
+      >
         <h1 className="text-2xl font-bold text-emerald-800">
           পথচলা · Pothchola
         </h1>
@@ -112,11 +118,15 @@ export default function AuthForm({
           onSubmit={handleSubmit}
           className="space-y-4 mt-6"
         >
+          {/* Registration fields */}
           {register && (
             <>
               <Input
                 label="Full Name / পূর্ণ নাম"
                 name="name"
+                onChange={(event) =>
+                  setFullName(event.target.value)
+                }
                 error={fieldErrors.name}
                 required
               />
@@ -145,6 +155,7 @@ export default function AuthForm({
             </>
           )}
 
+          {/* Email */}
           <Input
             label="Email / ইমেইল"
             name="email"
@@ -154,6 +165,7 @@ export default function AuthForm({
             required
           />
 
+          {/* Password */}
           <Input
             label="Password / পাসওয়ার্ড"
             name="password"
@@ -161,12 +173,27 @@ export default function AuthForm({
             autoComplete={
               register ? "new-password" : "current-password"
             }
+            onChange={
+              register
+                ? (event) => setPassword(event.target.value)
+                : undefined
+            }
             error={fieldErrors.password}
             required
           />
 
+          {/* Live password requirements */}
+          {register && (
+            <PasswordRequirements
+              password={password}
+              fullName={fullName}
+            />
+          )}
+
+          {/* Error message */}
           <FormMessage message={error} />
 
+          {/* Submit button */}
           <Button
             type="submit"
             className="w-full"
@@ -180,6 +207,7 @@ export default function AuthForm({
           </Button>
         </form>
 
+        {/* Authentication links */}
         <div className="mt-5 text-center text-emerald-800">
           {register ? (
             <Link href="/login">
@@ -191,7 +219,6 @@ export default function AuthForm({
             </Link>
           )}
         </div>
-
       </div>
     </main>
   );
