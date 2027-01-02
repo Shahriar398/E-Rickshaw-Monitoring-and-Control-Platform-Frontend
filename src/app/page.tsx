@@ -5,10 +5,11 @@ import Footer from "@/components/Footer";
 import HowItWorks from "@/components/HowItWorks";
 import FAQ from "@/components/FAQ";
 import CallToAction from "@/components/CallToAction";
+import BackToTop from "@/components/BackToTop";
 
 export default function Home() {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div id="top" className="min-h-screen flex flex-col">
       <Navbar />
 
       <main className="flex-1">
@@ -20,6 +21,7 @@ export default function Home() {
       </main>
 
       <Footer />
+      <BackToTop />
     </div>
   );
 }
