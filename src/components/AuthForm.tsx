@@ -36,8 +36,22 @@ export default function AuthForm({
   const [fullName, setFullName] = useState("");
   const [confirmError, setConfirmError] = useState("");
 
+  const [confirmPasswordValue, setConfirmPasswordValue] =
+    useState("");
+
   const [fieldErrors, setFieldErrors] =
     useState<FieldErrors>({});
+
+  // Live password matching
+  const passwordsMatch =
+    password.length > 0 &&
+    confirmPasswordValue.length > 0 &&
+    password === confirmPasswordValue;
+
+  const passwordsMismatch =
+    password.length > 0 &&
+    confirmPasswordValue.length > 0 &&
+    password !== confirmPasswordValue;
 
   async function handleSubmit(
     event: SubmitEvent<HTMLFormElement>
@@ -207,7 +221,7 @@ export default function AuthForm({
             required
           />
 
-          {/* Password requirements */}
+          {/* Live password requirements */}
           {register && (
             <PasswordRequirements
               password={password}
@@ -217,15 +231,35 @@ export default function AuthForm({
 
           {/* Confirm password */}
           {register && (
-            <Input
-              label="Confirm Password / পাসওয়ার্ড নিশ্চিত করুন"
-              name="confirmPassword"
-              type="password"
-              autoComplete="new-password"
-              onChange={() => setConfirmError("")}
-              error={confirmError}
-              required
-            />
+            <div>
+              <Input
+                label="Confirm Password / পাসওয়ার্ড নিশ্চিত করুন"
+                name="confirmPassword"
+                type="password"
+                autoComplete="new-password"
+                onChange={(event) => {
+                  setConfirmPasswordValue(event.target.value);
+                  setConfirmError("");
+                }}
+                error={
+                  confirmError ||
+                  (passwordsMismatch
+                    ? "Passwords do not match"
+                    : undefined)
+                }
+                required
+              />
+
+              {/* Live matching feedback */}
+              <div aria-live="polite">
+                {passwordsMatch && !confirmError && (
+                  <p className="mt-2 flex items-center gap-2 text-sm font-medium text-emerald-700">
+                    <span aria-hidden="true">✓</span>
+                    Passwords match
+                  </p>
+                )}
+              </div>
+            </div>
           )}
 
           {/* Error message */}
