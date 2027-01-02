@@ -34,6 +34,7 @@ export default function AuthForm({
   const [loading, setLoading] = useState(false);
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [confirmError, setConfirmError] = useState("");
 
   const [fieldErrors, setFieldErrors] =
     useState<FieldErrors>({});
@@ -46,11 +47,17 @@ export default function AuthForm({
     if (loading) return;
 
     setError("");
+    setConfirmError("");
     setFieldErrors({});
 
-    const values = Object.fromEntries(
-      new FormData(event.currentTarget)
-    );
+    const formData = new FormData(event.currentTarget);
+
+    const confirmPassword = formData.get("confirmPassword");
+
+    // Keep confirmation out of the API payload
+    formData.delete("confirmPassword");
+
+    const values = Object.fromEntries(formData);
 
     const schema = register
       ? registerSchema
@@ -58,10 +65,25 @@ export default function AuthForm({
 
     const result = schema.safeParse(values);
 
+    // Confirm password validation
+    let confirmationError = "";
+
+    if (register) {
+      if (!confirmPassword) {
+        confirmationError = "Please confirm your password";
+      } else if (values.password !== confirmPassword) {
+        confirmationError = "Passwords do not match";
+      }
+
+      setConfirmError(confirmationError);
+    }
+
     if (!result.success) {
       setFieldErrors(getFieldErrors(result.error.issues));
       return;
     }
+
+    if (confirmationError) return;
 
     const payload: LoginValues | RegisterValues = result.data;
 
@@ -175,18 +197,34 @@ export default function AuthForm({
             }
             onChange={
               register
-                ? (event) => setPassword(event.target.value)
+                ? (event) => {
+                    setPassword(event.target.value);
+                    setConfirmError("");
+                  }
                 : undefined
             }
             error={fieldErrors.password}
             required
           />
 
-          {/* Live password requirements */}
+          {/* Password requirements */}
           {register && (
             <PasswordRequirements
               password={password}
               fullName={fullName}
+            />
+          )}
+
+          {/* Confirm password */}
+          {register && (
+            <Input
+              label="Confirm Password / পাসওয়ার্ড নিশ্চিত করুন"
+              name="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              onChange={() => setConfirmError("")}
+              error={confirmError}
+              required
             />
           )}
 
