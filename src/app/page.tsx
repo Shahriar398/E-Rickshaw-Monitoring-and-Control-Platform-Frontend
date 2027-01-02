@@ -4,6 +4,7 @@ import Services from "@/components/Services";
 import Footer from "@/components/Footer";
 import HowItWorks from "@/components/HowItWorks";
 import FAQ from "@/components/FAQ";
+import CallToAction from "@/components/CallToAction";
 
 export default function Home() {
   return (
@@ -19,6 +20,7 @@ export default function Home() {
       <Services />
       <HowItWorks />
       <FAQ />
+      <CallToAction />
       <Footer />
       </main>
 
